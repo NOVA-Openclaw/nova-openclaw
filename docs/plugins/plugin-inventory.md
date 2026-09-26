@@ -64,6 +64,8 @@ Each entry lists the package, distribution route, and description.
 
 - **[agent-guidance](/plugins/reference/agent-guidance)** (`@openclaw/agent-guidance`) - included in OpenClaw. Shares instruction files across selected agents without editing their workspace files.
 
+- **[agent-identity-env](/plugins/reference/agent-identity-env)** (`@openclaw/agent-identity-env`) - included in OpenClaw. Injects OPENCLAW_AGENT_ID, CLAWDBOT_AGENT_ID, and OPENCLAW_SESSION_KEY into exec child processes so scripts, hooks, and CLI tools can identify which agent initiated the execution.
+
 - **[agentsapi](/plugins/reference/agentsapi)** (`@openclaw/agentsapi`) - included in OpenClaw. OpenAI Agents API harness with hosted or self-hosted sessions.
 
 - **[alibaba](/plugins/reference/alibaba)** (`@openclaw/alibaba-provider`) - included in OpenClaw. Adds video generation provider support.
