@@ -26,4 +26,9 @@
 # OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE is an opaque supervisor-chosen token that ends restart resume at the supervisor's boundary.
 # OPENCLAW_LAUNCHER_IPC marks a Gateway started by the release launcher; OPENCLAW_RELEASE_LAUNCHER_FORWARDED stops a converted install's entry from forwarding twice.
 # OPENCLAW_NATIVE_APP_ROOT and OPENCLAW_NATIVE_STAGED_ROOT (#197437) are the Windows packaging launcher's native-redirect roots, pinned from Gateway startup for the managed GitHub credential child.
-465
+# +2 (#212): extensions/agent-identity-env adds OPENCLAW_AGENT_ID and
+# OPENCLAW_SESSION_KEY, contributed via the resolve_exec_env hook.
+# Reapply v2026.12.2: upstream base is 465 OPENCLAW_* names (upstream grew 463
+# by adding GATEWAY_RESTART_RESUME_SCOPE and LAUNCHER_IPC names), plus the
+# fork's +2 agent-identity-env delta = 467.
+467
