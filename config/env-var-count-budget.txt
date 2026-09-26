@@ -35,4 +35,9 @@
 # OPENCLAW_EXEC_SCRIPT (owner-approved 2026-11-29) carries agent exec scripts outside shell argv so pgrep -f cannot match them.
 # Managed Git builds now set the existing script-side OPENCLAW_UPDATE_RESTART_CMD handoff in production source.
 # OPENCLAW_RESTART_SCRIPT carries the legacy Windows Gateway's batch helper path into cmd.exe.
-473
+# +2 (#212): extensions/agent-identity-env adds OPENCLAW_AGENT_ID and
+# OPENCLAW_SESSION_KEY, contributed via the resolve_exec_env hook.
+# Reapply v2026.12.10: upstream base is 473 OPENCLAW_* names (upstream grew
+# its worker-confinement names since v2026.12.2's 465), plus the fork's +2
+# agent-identity-env delta = 475.
+475
