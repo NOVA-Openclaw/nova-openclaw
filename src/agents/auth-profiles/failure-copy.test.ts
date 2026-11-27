@@ -31,6 +31,7 @@ const RECOVERY_BY_REASON = {
   session_expired: true,
   empty_response: true,
   no_error_details: true,
+  refusal: false,
   unclassified: true,
   unknown: true,
 } satisfies Record<FailoverReason, boolean>;

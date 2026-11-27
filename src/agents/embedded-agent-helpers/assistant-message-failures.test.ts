@@ -125,7 +125,7 @@ describe("classifyAssistantFailoverReason", () => {
   });
 
   it("classifies provider refusals as 'refusal' even though they are terminal errors", () => {
-    const message = makeAssistantMessageFixture({
+    const refusalMessage = message({
       provider: "anthropic",
       stopReason: "error",
       errorMessage: "Anthropic refusal (category: violence): harmful content",
@@ -139,17 +139,17 @@ describe("classifyAssistantFailoverReason", () => {
       ],
       content: [],
     });
-    expect(classifyAssistantFailoverReason(message, { providerOwner: null })).toBe("refusal");
+    expect(classify(refusalMessage, { providerOwner: null })).toBe("refusal");
   });
 
   it("still treats other terminal errors as non-failover", () => {
-    const message = makeAssistantMessageFixture({
+    const terminalMessage = message({
       provider: "openai",
       stopReason: "error",
       errorMessage: "Repeated tool execution failures",
       errorCode: "repeated_tool_error",
       content: [],
     });
-    expect(classifyAssistantFailoverReason(message, { providerOwner: null })).toBeNull();
+    expect(classify(terminalMessage, { providerOwner: null })).toBeNull();
   });
 });

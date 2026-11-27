@@ -679,7 +679,9 @@ describe("TC-212-3: synthetic bootstrap path identifiers", () => {
       registerSyntheticPathHook(nonSyntheticPath, "weird.md");
       const workspaceDir = await makeTempWorkspace("openclaw-bootstrap-synthetic-");
       const files = await resolveBootstrapFilesForRun({ workspaceDir });
-      const file = files.find((f) => f.name === "weird.md");
+      // Upstream v2026.11.10 narrowed BootstrapFile.name to a known literal union;
+      // the test hook injects arbitrary marker names, so cast before comparing.
+      const file = files.find((f) => (f.name as string) === "weird.md");
 
       if (file) {
         // Path must have been resolved to an absolute filesystem path, not the raw input.
@@ -701,7 +703,8 @@ describe("TC-212-3: synthetic bootstrap path identifiers", () => {
       registerSyntheticPathHook(windowsPath, "windows.md");
       const workspaceDir = await makeTempWorkspace("openclaw-bootstrap-synthetic-");
       const files = await resolveBootstrapFilesForRun({ workspaceDir });
-      const file = files.find((f) => f.name === "windows.md");
+      // See comment above about upstream literal name union and test marker names.
+      const file = files.find((f) => (f.name as string) === "windows.md");
 
       if (file) {
         // On POSIX test runners this resolves under the workspace root; on Windows it would
@@ -715,7 +718,8 @@ describe("TC-212-3: synthetic bootstrap path identifiers", () => {
     registerSyntheticPathHook("db:\\foo", "db-slash.md");
     const workspaceDir = await makeTempWorkspace("openclaw-bootstrap-synthetic-");
     const files = await resolveBootstrapFilesForRun({ workspaceDir });
-    const file = files.find((f) => f.name === "db-slash.md");
+    // See comment above about upstream literal name union and test marker names.
+    const file = files.find((f) => (f.name as string) === "db-slash.md");
 
     expect(file?.path).toBe("db:\\foo");
   });
