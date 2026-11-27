@@ -10,6 +10,10 @@ vi.mock("node:os", async (importOriginal) => ({
   availableParallelism: vi.fn(() => 2),
 }));
 
+function createResult(): OpenClawDatabaseSchemaPreflight {
+  return { incompatible: [], indeterminate: [] };
+}
+
 function fixture<T>(targets: readonly T[], timed = false) {
   if (timed) {
     vi.useFakeTimers();
