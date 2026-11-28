@@ -212,14 +212,14 @@ describe("bundled plugin build entries", () => {
     expect(plan?.runtimeBuildOutputs).toContain("./dist/plugin-entry.handlers.runtime.js");
   });
 
-  it("keeps Codex CLI metadata in bundled build and standalone pack entries", () => {
+  it("excludes Codex from bundled build because NOVA does not ship it", () => {
     const sources = collectBuildSources();
     const artifacts = listBundledPluginPackArtifacts({ includeRootPackageExcludedDirs: true });
     const sourceEntry = collectSourceCheckoutPluginBuildEntries().find(({ id }) => id === "codex");
 
-    expect(sources).toContain("extensions/codex/cli-metadata.ts");
-    expect(artifacts).toContain("dist/extensions/codex/cli-metadata.js");
-    expect(sourceEntry).toMatchObject({ isolated: true, runtimeExtension: ".js" });
+    expect(sources).not.toContain("extensions/codex/cli-metadata.ts");
+    expect(artifacts).not.toContain("dist/extensions/codex/cli-metadata.js");
+    expect(sourceEntry).toBeUndefined();
   });
 
   it("rejects unknown bounded bundled plugin build ids", () => {

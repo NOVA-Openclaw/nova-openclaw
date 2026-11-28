@@ -46,6 +46,7 @@
     },
     "build": {
       "openclawVersion": "2026.11.10",
+      "bundledDist": false,
       "workerEntries": [
         "./stdio.worker.ts",
         "./catalog-page.worker.ts",
@@ -53,11 +54,9 @@
       ]
     },
     "release": {
-      "publishToClawHub": true,
-      "publishToNpm": true,
-      "requireLatestDependencies": [
-        "@openai/codex"
-      ],
+      "publishToClawHub": false,
+      "publishToNpm": false,
+      "requireLatestDependencies": [],
       "bundleRuntimeDependencies": false
     }
   }

@@ -12,6 +12,7 @@
   - version-suffix patch: dropped (#212).
 
   Full patch audit, classification rationale, and staging/QA validation: (#251, #212, #1530).
+- NOVA fork: exclude `extensions/codex/` from the bundled dist (`openclaw.build.bundledDist: false` and `openclaw.release.publishToClawHub`/`publishToNpm` disabled); Codex is unused in NOVA's deployment and including it in dist fails validation when `plugins.entries.codex` is absent. (#1530)
 
 ### Fixes
 
