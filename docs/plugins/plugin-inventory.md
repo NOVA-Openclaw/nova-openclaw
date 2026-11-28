@@ -248,7 +248,7 @@ Each entry lists the package, distribution route, and description.
 
 - **[cloudflare-ai-gateway](/plugins/reference/cloudflare-ai-gateway)** (`@openclaw/cloudflare-ai-gateway-provider`) - npm or ClawHub: `@openclaw/cloudflare-ai-gateway-provider`. Adds Cloudflare AI Gateway model provider support to OpenClaw.
 
-- **[codex](/plugins/reference/codex)** (`@openclaw/codex`) - npm or ClawHub: `@openclaw/codex`. Codex app-server harness and native session catalog.
+- **[codex](/plugins/reference/codex)** (`@openclaw/codex`) - npm. Codex app-server harness and native session catalog.
 
 - **[cohere](/plugins/reference/cohere)** (`@openclaw/cohere-provider`) - npm or ClawHub: `@openclaw/cohere-provider`. OpenClaw Cohere provider plugin.
 
