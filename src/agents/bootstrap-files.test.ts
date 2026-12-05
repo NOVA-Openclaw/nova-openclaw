@@ -901,6 +901,44 @@ describe("nova-openclaw#268 / nova-mind#850: agent:bootstrap sessionLabel and su
     expect(contexts[0]!.modelProvider).toBe("anthropic");
   });
 
+  it("TC-850-MEM-02: a db:AGENT/MEMORY.md row named AGENTS.md survives the root-memory privacy filter (non-live code path)", async () => {
+    // OpenClaw-side half of nova-mind#850's MEMORY handling: the layer-2
+    // privacy filter (filterRootMemoryBootstrapFiles) keys on name
+    // MEMORY.md and the resolved workspace path. A hook record with a
+    // synthetic db: path and name AGENTS.md matches neither key, so the
+    // db-sourced MEMORY row survives where the workspace-root MEMORY.md is
+    // filtered out (channel/group/cron/subagent sessions).
+    registerFilesHook(({ workspaceDir }) => [
+      bootstrapFile("AGENTS.md", "db:AGENT/MEMORY.md", "db memory"),
+    ]);
+    const workspaceDir = await makeTempWorkspace("openclaw-850-mem02-");
+    await writeFiles(workspaceDir, { "MEMORY.md": "private root memory" });
+
+    // Channel chat type: privacy filtering is active.
+    const files = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: "agent:main:telegram:channel:15047",
+      chatType: "channel",
+      agentId: "main",
+    });
+    const paths = files.map((file) => file.path);
+    expect(paths).not.toContain(path.join(workspaceDir, "MEMORY.md"));
+    expect(paths).toContain("db:AGENT/MEMORY.md");
+    const dbMemory = files.find((file) => file.path === "db:AGENT/MEMORY.md");
+    expect(dbMemory?.name).toBe("AGENTS.md");
+    expect(dbMemory?.content).toBe("db memory");
+
+    // Subagent session: same db row survives the AGENTS.md-only allowlist.
+    const subagentFiles = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: "agent:main:subagent:9f8e7d6c-1111-4222-8333-444455556666",
+      agentId: "main",
+    });
+    expect(
+      subagentFiles.some((file) => file.path === "db:AGENT/MEMORY.md" && file.name === "AGENTS.md"),
+    ).toBe(true);
+  });
+
   it("TC-268-MODEL-02: model/modelProvider are genuinely absent (not placeholders) when unset or blank", async () => {
     const contexts = registerContextCaptureHook();
     const workspaceDir = await makeTempWorkspace("openclaw-268-model-");
