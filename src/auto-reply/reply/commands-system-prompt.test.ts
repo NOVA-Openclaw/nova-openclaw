@@ -383,6 +383,72 @@ describe("resolveCommandsSystemPromptBundle", () => {
     expect(promptParams.skillsPrompt).toBe(result.skillsPrompt);
   });
 
+  it("TC-268-LABEL-01 (call site): forwards the session entry's label to resolveBootstrapContextForRun", async () => {
+    const params = makeParams({
+      sessionKey: "agent:main:subagent:9f8e7d6c-1111-4222-8333-444455556666",
+    });
+    params.sessionEntry = {
+      ...sessionMetadata("focus"),
+      label: "Focus[Quality Assurance]",
+    } as typeof params.sessionEntry;
+
+    await resolveCommandsSystemPromptBundle(params);
+
+    expect(firstArg(vi.mocked(resolveBootstrapContextForRun)).sessionLabel).toBe(
+      "Focus[Quality Assurance]",
+    );
+  });
+
+  it("TC-268-LABEL-01 (call site): prefers the session-store entry over params.sessionEntry for the label", async () => {
+    const sessionKey = "agent:main:subagent:9f8e7d6c-1111-4222-8333-444455556666";
+    const params = makeParams({ sessionKey });
+    params.sessionEntry = sessionMetadata("stale") as typeof params.sessionEntry;
+    params.sessionStore = {
+      [sessionKey]: {
+        ...sessionMetadata("store"),
+        label: "Focus[Research]",
+      },
+    } as unknown as typeof params.sessionStore;
+
+    await resolveCommandsSystemPromptBundle(params);
+
+    expect(firstArg(vi.mocked(resolveBootstrapContextForRun)).sessionLabel).toBe("Focus[Research]");
+  });
+
+  it("TC-268-LABEL-02 (call site): sessionLabel stays undefined when neither entry carries a label", async () => {
+    const params = makeParams();
+    params.sessionEntry = sessionMetadata("unlabeled") as typeof params.sessionEntry;
+
+    await resolveCommandsSystemPromptBundle(params);
+
+    const bootstrapParams = firstArg(vi.mocked(resolveBootstrapContextForRun));
+    expect(bootstrapParams.sessionLabel).toBeUndefined();
+    expect(bootstrapParams.sessionLabel).not.toBe("");
+  });
+
+  it("TC-268-MODEL-01 (call site): forwards the resolved primary model and provider", async () => {
+    const params = makeParams({ model: "gpt-5.4", provider: "openai" });
+    params.sessionEntry = sessionMetadata("model") as typeof params.sessionEntry;
+
+    await resolveCommandsSystemPromptBundle(params);
+
+    const bootstrapParams = firstArg(vi.mocked(resolveBootstrapContextForRun));
+    expect(bootstrapParams.model).toBe("gpt-5.4");
+    expect(bootstrapParams.modelProvider).toBe("openai");
+  });
+
+  it("TC-268-MODEL-02 (call site): model stays undefined when the session has no resolved model", async () => {
+    const params = makeParams();
+    params.model = undefined as unknown as typeof params.model;
+    params.sessionEntry = sessionMetadata("modelless") as typeof params.sessionEntry;
+
+    await resolveCommandsSystemPromptBundle(params);
+
+    const bootstrapParams = firstArg(vi.mocked(resolveBootstrapContextForRun));
+    expect(bootstrapParams.model).toBeUndefined();
+    expect(bootstrapParams.model).not.toBe("");
+  });
+
   it("uses config-backed prompt settings for the target agent", async () => {
     createOpenClawCodingToolsAsyncMock.mockReturnValue([{ name: "sessions_spawn" }] as never);
     const params = makeParams();

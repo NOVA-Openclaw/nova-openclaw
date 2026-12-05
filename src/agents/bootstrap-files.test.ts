@@ -830,6 +830,222 @@ describe("TC-212-3: synthetic bootstrap path identifiers", () => {
   });
 });
 
+describe("nova-openclaw#268 / nova-mind#850: agent:bootstrap sessionLabel and subagent delivery", () => {
+  beforeEach(() => clearInternalHooks());
+  afterEach(() => clearInternalHooks());
+
+  function registerContextCaptureHook() {
+    const contexts: AgentBootstrapHookContext[] = [];
+    registerInternalHook("agent:bootstrap", (event) => {
+      contexts.push(event.context as AgentBootstrapHookContext);
+    });
+    return contexts;
+  }
+
+  const SUBAGENT_KEY = "agent:main:subagent:9f8e7d6c-1111-4222-8333-444455556666";
+  const MAIN_KEY = "agent:main:telegram:channel:15047";
+
+  it("TC-268-LABEL-01: agent:bootstrap context carries sessionLabel for a labeled subagent session", async () => {
+    const contexts = registerContextCaptureHook();
+    const workspaceDir = await makeTempWorkspace("openclaw-268-label-");
+
+    await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+      sessionLabel: "Focus[Quality Assurance]",
+    });
+
+    expect(contexts).toHaveLength(1);
+    expect(contexts[0]!.sessionLabel).toBe("Focus[Quality Assurance]");
+  });
+
+  it("TC-268-LABEL-02: sessionLabel is genuinely absent for main sessions, unlabeled subagent spawns, and blank labels", async () => {
+    const contexts = registerContextCaptureHook();
+    const workspaceDir = await makeTempWorkspace("openclaw-268-label-");
+
+    await resolveBootstrapFilesForRun({ workspaceDir, sessionKey: MAIN_KEY, agentId: "main" });
+    await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+    });
+    // Whitespace-only labels normalize to absent, never an empty string.
+    await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+      sessionLabel: "   ",
+    });
+
+    expect(contexts).toHaveLength(3);
+    for (const context of contexts) {
+      expect(context.sessionLabel).toBeUndefined();
+    }
+  });
+
+  it("TC-268-MODEL-01: agent:bootstrap context carries the resolved primary model and provider", async () => {
+    const contexts = registerContextCaptureHook();
+    const workspaceDir = await makeTempWorkspace("openclaw-268-model-");
+
+    await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: MAIN_KEY,
+      agentId: "main",
+      model: "claude-fable-5",
+      modelProvider: "anthropic",
+    });
+
+    expect(contexts).toHaveLength(1);
+    expect(contexts[0]!.model).toBe("claude-fable-5");
+    expect(contexts[0]!.modelProvider).toBe("anthropic");
+  });
+
+  it("TC-850-MEM-02: a db:AGENT/MEMORY.md row named AGENTS.md survives the root-memory privacy filter (non-live code path)", async () => {
+    // OpenClaw-side half of nova-mind#850's MEMORY handling: the layer-2
+    // privacy filter (filterRootMemoryBootstrapFiles) keys on name
+    // MEMORY.md and the resolved workspace path. A hook record with a
+    // synthetic db: path and name AGENTS.md matches neither key, so the
+    // db-sourced MEMORY row survives where the workspace-root MEMORY.md is
+    // filtered out (channel/group/cron/subagent sessions).
+    registerFilesHook(({ workspaceDir }) => [
+      bootstrapFile("AGENTS.md", "db:AGENT/MEMORY.md", "db memory"),
+    ]);
+    const workspaceDir = await makeTempWorkspace("openclaw-850-mem02-");
+    await writeFiles(workspaceDir, { "MEMORY.md": "private root memory" });
+
+    // Channel chat type: privacy filtering is active.
+    const files = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: "agent:main:telegram:channel:15047",
+      chatType: "channel",
+      agentId: "main",
+    });
+    const paths = files.map((file) => file.path);
+    expect(paths).not.toContain(path.join(workspaceDir, "MEMORY.md"));
+    expect(paths).toContain("db:AGENT/MEMORY.md");
+    const dbMemory = files.find((file) => file.path === "db:AGENT/MEMORY.md");
+    expect(dbMemory?.name).toBe("AGENTS.md");
+    expect(dbMemory?.content).toBe("db memory");
+
+    // Subagent session: same db row survives the AGENTS.md-only allowlist.
+    const subagentFiles = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: "agent:main:subagent:9f8e7d6c-1111-4222-8333-444455556666",
+      agentId: "main",
+    });
+    expect(
+      subagentFiles.some((file) => file.path === "db:AGENT/MEMORY.md" && file.name === "AGENTS.md"),
+    ).toBe(true);
+  });
+
+  it("TC-268-MODEL-02: model/modelProvider are genuinely absent (not placeholders) when unset or blank", async () => {
+    const contexts = registerContextCaptureHook();
+    const workspaceDir = await makeTempWorkspace("openclaw-268-model-");
+
+    await resolveBootstrapFilesForRun({ workspaceDir, sessionKey: MAIN_KEY, agentId: "main" });
+    await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+      model: "   ",
+      modelProvider: "   ",
+    });
+
+    expect(contexts).toHaveLength(2);
+    for (const context of contexts) {
+      expect(context.model).toBeUndefined();
+      expect(context.modelProvider).toBeUndefined();
+    }
+  });
+
+  it("TC-850-DELIVER-03 (unit reproduction): nameless db: hook files are dropped for subagent sessions while surviving main sessions (the pre-fix bug)", async () => {
+    // The db-bootstrap-context hook historically returned {path, content} records
+    // with no `name` field. filterBootstrapFilesForSession applies the subagent
+    // AGENTS.md-only allowlist AFTER hooks, so such records silently vanish for
+    // every subagent session. This is the code-level before-state the nova-mind
+    // #850 fix (naming hook files AGENTS.md) is measured against.
+    registerFilesHook(() => [
+      { path: "db:AGENT/SOUL.md", content: "soul" } as unknown as WorkspaceBootstrapFile,
+    ]);
+    const workspaceDir = await makeTempWorkspace("openclaw-850-deliver-");
+
+    const mainFiles = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: MAIN_KEY,
+      agentId: "main",
+    });
+    expect(mainFiles.some((file) => file.path === "db:AGENT/SOUL.md")).toBe(true);
+
+    const subagentFiles = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+    });
+    expect(subagentFiles.some((file) => file.path === "db:AGENT/SOUL.md")).toBe(false);
+  });
+
+  it("TC-850-DELIVER-02: ten hook files all named AGENTS.md with distinct db: paths survive the subagent allowlist and path-keyed dedupe", async () => {
+    const shards = Array.from({ length: 10 }, (_, index) => ({
+      path: `db:AGENT/SOUL_${String(index + 1).padStart(2, "0")}.md`,
+      content: `identity shard ${index + 1}`,
+    }));
+    registerFilesHook(() =>
+      shards.map((shard) => bootstrapFile("AGENTS.md", shard.path, shard.content)),
+    );
+    const workspaceDir = await makeTempWorkspace("openclaw-850-deliver-");
+
+    const files = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+    });
+    const delivered = files.filter((file) => file.path.startsWith("db:"));
+
+    expect(delivered).toHaveLength(10);
+    for (const shard of shards) {
+      expect(delivered.find((file) => file.path === shard.path)?.content).toBe(shard.content);
+    }
+  });
+
+  it("TC-850-DELIVER-04: the cron-session allowlist is unaffected — SOUL/IDENTITY/USER hook files survive cron keys while subagent keys keep only AGENTS.md", async () => {
+    registerFilesHook(() => [
+      bootstrapFile("AGENTS.md", "db:AGENT/A.md", "agents"),
+      bootstrapFile("SOUL.md", "db:AGENT/SOUL.md", "soul"),
+      bootstrapFile("IDENTITY.md", "db:GLOBAL/IDENTITY.md", "identity"),
+      bootstrapFile("USER.md", "db:UNIVERSAL/USER.md", "user"),
+    ]);
+    const workspaceDir = await makeTempWorkspace("openclaw-850-deliver-");
+
+    const cronFiles = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: "agent:main:cron:daily:run:run-1",
+      agentId: "main",
+    });
+    const cronDelivered = cronFiles
+      .filter((file) => file.path.startsWith("db:"))
+      .map((file) => file.path)
+      .sort();
+    expect(cronDelivered).toEqual([
+      "db:AGENT/A.md",
+      "db:AGENT/SOUL.md",
+      "db:GLOBAL/IDENTITY.md",
+      "db:UNIVERSAL/USER.md",
+    ]);
+
+    const subagentFiles = await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+    });
+    const subagentDelivered = subagentFiles
+      .filter((file) => file.path.startsWith("db:"))
+      .map((file) => file.path)
+      .sort();
+    expect(subagentDelivered).toEqual(["db:AGENT/A.md"]);
+  });
+});
+
 describe("resolveContextInjectionMode", () => {
   const config: OpenClawConfig = {
     agents: {
