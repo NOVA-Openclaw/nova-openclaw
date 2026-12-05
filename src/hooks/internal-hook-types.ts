@@ -78,6 +78,16 @@ export type AgentBootstrapHookContext = {
    * field before falling back to a session-entry lookup.
    */
   sessionLabel?: string;
+  /**
+   * Resolved PRIMARY model for the run (NOVA fork patch, nova-openclaw#268;
+   * sizing per nova-mind#767/#795/#854). Carries the session's resolved
+   * model, including sessions_spawn model overrides stored on the session
+   * entry. Genuinely absent (never an empty string) when no model is
+   * resolved; absence is distinguishable from a placeholder id.
+   */
+  model?: string;
+  /** Provider of the resolved primary model; see `model`. */
+  modelProvider?: string;
 };
 
 export type AgentBootstrapHookEvent = InternalHookEvent & {

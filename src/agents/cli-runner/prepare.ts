@@ -617,17 +617,15 @@ async function prepareCliRunContextWithinReadFence(
   const { bootstrapFiles, contextFiles: resolvedContextFiles } = skipsTurnPrefix
     ? { bootstrapFiles: [], contextFiles: [] }
     : await resolveCliRunnerBootstrapContext({
+        run: {
+          ...params,
+          contextMode: params.bootstrapContextMode,
+          runKind: params.bootstrapContextRunKind,
+        },
         workspaceDir: bootstrapWorkspaceDir,
         executionWorkspaceDir: params.sessionEntry?.sessionRoot ?? workspaceDir,
-        config: params.config,
-        sessionKey: params.sessionKey,
-        sessionId: params.sessionId,
-        bootstrapUserProfileId: params.bootstrapUserProfileId,
         chatType: runtimeChatType,
         agentId: sessionAgentId,
-        sessionEntry: params.sessionEntry,
-        contextMode: params.bootstrapContextMode,
-        runKind: params.bootstrapContextRunKind,
         warnSessionLabel: sessionLabel,
         warn: (message) => cliBackendLog.warn(message),
       });

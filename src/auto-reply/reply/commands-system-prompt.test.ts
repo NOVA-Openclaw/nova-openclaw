@@ -426,6 +426,29 @@ describe("resolveCommandsSystemPromptBundle", () => {
     expect(bootstrapParams.sessionLabel).not.toBe("");
   });
 
+  it("TC-268-MODEL-01 (call site): forwards the resolved primary model and provider", async () => {
+    const params = makeParams({ model: "gpt-5.4", provider: "openai" });
+    params.sessionEntry = sessionMetadata("model") as typeof params.sessionEntry;
+
+    await resolveCommandsSystemPromptBundle(params);
+
+    const bootstrapParams = firstArg(vi.mocked(resolveBootstrapContextForRun));
+    expect(bootstrapParams.model).toBe("gpt-5.4");
+    expect(bootstrapParams.modelProvider).toBe("openai");
+  });
+
+  it("TC-268-MODEL-02 (call site): model stays undefined when the session has no resolved model", async () => {
+    const params = makeParams();
+    params.model = undefined as unknown as typeof params.model;
+    params.sessionEntry = sessionMetadata("modelless") as typeof params.sessionEntry;
+
+    await resolveCommandsSystemPromptBundle(params);
+
+    const bootstrapParams = firstArg(vi.mocked(resolveBootstrapContextForRun));
+    expect(bootstrapParams.model).toBeUndefined();
+    expect(bootstrapParams.model).not.toBe("");
+  });
+
   it("uses config-backed prompt settings for the target agent", async () => {
     createOpenClawCodingToolsAsyncMock.mockReturnValue([{ name: "sessions_spawn" }] as never);
     const params = makeParams();

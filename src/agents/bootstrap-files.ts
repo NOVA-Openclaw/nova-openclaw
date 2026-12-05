@@ -239,6 +239,10 @@ type BootstrapFileResolutionParams = {
    * agent:bootstrap hook context as sessionLabel and is absent when unset.
    */
   sessionLabel?: string;
+  /** Resolved primary model for the run (nova-openclaw#268; nova-mind#767 sizing). */
+  model?: string;
+  /** Provider of the resolved primary model. */
+  modelProvider?: string;
   warn?: (message: string) => void;
   contextMode?: BootstrapContextMode;
   runKind?: BootstrapContextRunKind;
@@ -374,6 +378,8 @@ async function resolveBootstrapFiles(
       // Optional-field contract (nova-openclaw#268): genuinely absent, never
       // an empty string, when the session entry carries no label.
       sessionLabel: normalizeOptionalString(params.sessionLabel) ?? undefined,
+      model: normalizeOptionalString(params.model) ?? undefined,
+      modelProvider: normalizeOptionalString(params.modelProvider) ?? undefined,
     };
     const event = createInternalHookEvent("agent", "bootstrap", hookSessionKey, context);
     await triggerInternalHook(event);

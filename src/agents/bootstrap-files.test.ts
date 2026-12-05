@@ -884,6 +884,43 @@ describe("nova-openclaw#268 / nova-mind#850: agent:bootstrap sessionLabel and su
     }
   });
 
+  it("TC-268-MODEL-01: agent:bootstrap context carries the resolved primary model and provider", async () => {
+    const contexts = registerContextCaptureHook();
+    const workspaceDir = await makeTempWorkspace("openclaw-268-model-");
+
+    await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: MAIN_KEY,
+      agentId: "main",
+      model: "claude-fable-5",
+      modelProvider: "anthropic",
+    });
+
+    expect(contexts).toHaveLength(1);
+    expect(contexts[0]!.model).toBe("claude-fable-5");
+    expect(contexts[0]!.modelProvider).toBe("anthropic");
+  });
+
+  it("TC-268-MODEL-02: model/modelProvider are genuinely absent (not placeholders) when unset or blank", async () => {
+    const contexts = registerContextCaptureHook();
+    const workspaceDir = await makeTempWorkspace("openclaw-268-model-");
+
+    await resolveBootstrapFilesForRun({ workspaceDir, sessionKey: MAIN_KEY, agentId: "main" });
+    await resolveBootstrapFilesForRun({
+      workspaceDir,
+      sessionKey: SUBAGENT_KEY,
+      agentId: "main",
+      model: "   ",
+      modelProvider: "   ",
+    });
+
+    expect(contexts).toHaveLength(2);
+    for (const context of contexts) {
+      expect(context.model).toBeUndefined();
+      expect(context.modelProvider).toBeUndefined();
+    }
+  });
+
   it("TC-850-DELIVER-03 (unit reproduction): nameless db: hook files are dropped for subagent sessions while surviving main sessions (the pre-fix bug)", async () => {
     // The db-bootstrap-context hook historically returned {path, content} records
     // with no `name` field. filterBootstrapFilesForSession applies the subagent
