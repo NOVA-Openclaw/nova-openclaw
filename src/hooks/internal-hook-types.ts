@@ -68,6 +68,16 @@ export type AgentBootstrapHookContext = {
   sessionKey?: string;
   sessionId?: string;
   agentId?: string;
+  /**
+   * Session entry label of the bootstrapping session (NOVA fork patch,
+   * nova-openclaw#268). Populated from the session entry at the run call
+   * sites; genuinely absent (never an empty string) when the session has no
+   * label, including non-subagent sessions and unlabeled subagent spawns.
+   * Subagent focus bootstraps (nova-mind#850) read the spawn label
+   * ('Focus[<domain>]', comma-separated for several domains) from this
+   * field before falling back to a session-entry lookup.
+   */
+  sessionLabel?: string;
 };
 
 export type AgentBootstrapHookEvent = InternalHookEvent & {

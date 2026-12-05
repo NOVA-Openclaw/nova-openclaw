@@ -233,6 +233,12 @@ type BootstrapFileResolutionParams = {
   sessionId?: string;
   chatType?: ChatType;
   agentId?: string;
+  /**
+   * Session entry label for the bootstrapping session (nova-openclaw#268).
+   * Call sites that hold the session entry pass entry.label; it reaches the
+   * agent:bootstrap hook context as sessionLabel and is absent when unset.
+   */
+  sessionLabel?: string;
   warn?: (message: string) => void;
   contextMode?: BootstrapContextMode;
   runKind?: BootstrapContextRunKind;
@@ -365,6 +371,9 @@ async function resolveBootstrapFiles(
       sessionKey: params.sessionKey,
       sessionId: params.sessionId,
       agentId,
+      // Optional-field contract (nova-openclaw#268): genuinely absent, never
+      // an empty string, when the session entry carries no label.
+      sessionLabel: normalizeOptionalString(params.sessionLabel) ?? undefined,
     };
     const event = createInternalHookEvent("agent", "bootstrap", hookSessionKey, context);
     await triggerInternalHook(event);

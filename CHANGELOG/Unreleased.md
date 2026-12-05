@@ -13,6 +13,7 @@
 
   Full patch audit, classification rationale, and staging/QA validation: (#251, #212, #1559).
 - NOVA fork: exclude `extensions/codex/` from the bundled dist (`openclaw.build.bundledDist: false` and `openclaw.release.publishToClawHub`/`publishToNpm` disabled); Codex is unused in NOVA's deployment and including it in dist fails validation when `plugins.entries.codex` is absent. (#1530)
+- NOVA fork: `agent:bootstrap` hook context now carries an optional `sessionLabel` (the bootstrapping session entry's spawn label, nova-openclaw#268). Populated from the session entry at the two run call sites (`commands-system-prompt.ts`, `cli-runner/prepare.ts`) and threaded through `bootstrap-files.ts`; genuinely absent when the session has no label, including non-subagent sessions and unlabeled subagent spawns. Additive optional field, no behaviour change for existing hook consumers. Enables same-agent focus subagent bootstraps to read their `Focus[<domain>]` label (nova-mind#850) without internals lookups. (#268)
 
 ### Changes
 
