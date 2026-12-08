@@ -1,8 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useAutoCleanupTempDirTracker } from "../../../../test/helpers/temp-dir.js";
 import { upsertSessionEntryCore } from "../../../config/sessions/session-accessor.js";
+import { clearInternalHooks, registerInternalHook } from "../../../hooks/internal-hooks.js";
 import { withOpenClawTestState } from "../../../test-utils/openclaw-test-state.js";
 import { FULL_BOOTSTRAP_COMPLETED_CUSTOM_TYPE } from "../../bootstrap-files.js";
 import { SessionManager } from "../../sessions/session-manager.js";
@@ -333,5 +334,88 @@ describe("prepareEmbeddedAttemptBootstrap", () => {
     });
 
     expect(explicit).toEqual(omitted);
+  });
+});
+
+describe("prepareEmbeddedAttemptBootstrap (nova-openclaw#268 ordinary-turn model parity)", () => {
+  beforeEach(() => clearInternalHooks());
+  afterEach(() => clearInternalHooks());
+
+  async function prepareWithModel(
+    attempt: Partial<EmbeddedRunAttemptParams>,
+    agentWorkspace: string,
+  ) {
+    const contexts: Array<Record<string, unknown>> = [];
+    registerInternalHook("agent:bootstrap", (event) => {
+      contexts.push(event.context as Record<string, unknown>);
+    });
+    const defaults = { workspace: agentWorkspace };
+    await prepareEmbeddedAttemptBootstrap({
+      attempt: {
+        sessionId: "session-1",
+        sessionKey: "agent:probe:subagent:9f8e7d6c-1111-4222-8333-444455556666",
+        trigger: "user",
+        bootstrapWorkspaceDir: agentWorkspace,
+        isCanonicalWorkspace: true,
+        config: { agents: { defaults } },
+        chatType: "direct",
+        ...attempt,
+      } as EmbeddedRunAttemptParams,
+      setup: createAttemptSetupFixture({
+        effectiveWorkspace: agentWorkspace,
+        resolvedWorkspace: agentWorkspace,
+      }),
+      hasReadTool: true,
+      isRawModelRun: false,
+    });
+    return contexts;
+  }
+
+  it("TC-268-MODEL-01: the ordinary embedded attempt forwards its resolved model and provider to the agent:bootstrap context", async () => {
+    const workspace = await makeWorkspace("bootstrap-model-parity", {
+      "AGENTS.md": "Workspace instructions",
+    });
+    const contexts = await prepareWithModel({ provider: "ollama", modelId: "qwen3:4b" }, workspace);
+
+    expect(contexts.length).toBeGreaterThan(0);
+    expect(contexts[0]).toMatchObject({ model: "qwen3:4b", modelProvider: "ollama" });
+  });
+
+  it("TC-268-MODEL-01: the forwarded ref matches the hook's rebuilt ai_models key form (provider/model)", async () => {
+    const workspace = await makeWorkspace("bootstrap-model-key", {
+      "AGENTS.md": "Workspace instructions",
+    });
+    const contexts = await prepareWithModel({ provider: "ollama", modelId: "qwen3:4b" }, workspace);
+    const context = contexts[0] as { model?: string; modelProvider?: string };
+
+    expect(`${context.modelProvider}/${context.model}`).toBe("ollama/qwen3:4b");
+  });
+
+  it("TC-268-LABEL-02: no session entry is threaded into the embedded run, so sessionLabel stays absent (hook fallback owns labels)", async () => {
+    const workspace = await makeWorkspace("bootstrap-label-contract", {
+      "AGENTS.md": "Workspace instructions",
+    });
+    const contexts = await prepareWithModel({ provider: "ollama", modelId: "qwen3:4b" }, workspace);
+    const context = contexts[0] as Record<string, unknown>;
+
+    expect(context.sessionLabel).toBeUndefined();
+  });
+
+  it("keeps the pre-#268 shape for legacy attempts without provider/modelId fields at the param level", async () => {
+    const workspace = await makeWorkspace("bootstrap-legacy-attempt", {
+      "AGENTS.md": "Workspace instructions",
+    });
+    const contexts = await prepareWithModel(
+      // The type is satisfied via the cast; simulate an operator build that
+      // genuinely resolves without model facts (should not happen in-tree —
+      // provider/modelId are required — but the hook context must degrade
+      // to absent fields, never placeholders).
+      { provider: undefined, modelId: undefined } as Partial<EmbeddedRunAttemptParams>,
+      workspace,
+    );
+    const context = contexts[0] as Record<string, unknown>;
+
+    expect(context.model).toBeUndefined();
+    expect(context.modelProvider).toBeUndefined();
   });
 });
