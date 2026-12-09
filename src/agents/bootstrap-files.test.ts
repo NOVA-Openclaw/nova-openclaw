@@ -908,9 +908,7 @@ describe("nova-openclaw#268 / nova-mind#850: agent:bootstrap sessionLabel and su
     // synthetic db: path and name AGENTS.md matches neither key, so the
     // db-sourced MEMORY row survives where the workspace-root MEMORY.md is
     // filtered out (channel/group/cron/subagent sessions).
-    registerFilesHook(({ workspaceDir }) => [
-      bootstrapFile("AGENTS.md", "db:AGENT/MEMORY.md", "db memory"),
-    ]);
+    registerFilesHook((_params) => [bootstrapFile("AGENTS.md", "db:AGENT/MEMORY.md", "db memory")]);
     const workspaceDir = await makeTempWorkspace("openclaw-850-mem02-");
     await writeFiles(workspaceDir, { "MEMORY.md": "private root memory" });
 
@@ -1025,7 +1023,7 @@ describe("nova-openclaw#268 / nova-mind#850: agent:bootstrap sessionLabel and su
     const cronDelivered = cronFiles
       .filter((file) => file.path.startsWith("db:"))
       .map((file) => file.path)
-      .sort();
+      .toSorted();
     expect(cronDelivered).toEqual([
       "db:AGENT/A.md",
       "db:AGENT/SOUL.md",
@@ -1041,7 +1039,7 @@ describe("nova-openclaw#268 / nova-mind#850: agent:bootstrap sessionLabel and su
     const subagentDelivered = subagentFiles
       .filter((file) => file.path.startsWith("db:"))
       .map((file) => file.path)
-      .sort();
+      .toSorted();
     expect(subagentDelivered).toEqual(["db:AGENT/A.md"]);
   });
 });

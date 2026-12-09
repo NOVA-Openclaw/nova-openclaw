@@ -3,13 +3,16 @@ import type { SessionEntry } from "../../config/sessions/types.js";
 import { resolveCompactionBootstrapContext } from "./compaction-bootstrap-context.js";
 
 const { resolveBootstrapContextForRunMock, makeBootstrapWarnMock } = vi.hoisted(() => ({
-  resolveBootstrapContextForRunMock: vi.fn(async () => ({
-    bootstrapFiles: [],
-    contextFiles: [],
-  })),
+  resolveBootstrapContextForRunMock: vi.fn(
+    async (_params: unknown): Promise<{ bootstrapFiles: unknown[]; contextFiles: unknown[] }> => ({
+      bootstrapFiles: [],
+      contextFiles: [],
+    }),
+  ),
   makeBootstrapWarnMock: vi.fn((params: { warn?: (message: string) => void }) => params.warn),
 }));
 
+// mock-isolation: reason — the sibling only forwards params to resolveBootstrapContextForRun/makeBootstrapWarn; a real bootstrap-files.js import touches the filesystem on import (workspace scan), so the mock isolates the tests from real workspace state.
 vi.mock("../bootstrap-files.js", () => ({
   makeBootstrapWarn: makeBootstrapWarnMock,
   resolveBootstrapContextForRun: resolveBootstrapContextForRunMock,
@@ -25,6 +28,7 @@ function makeSessionEntry(label?: string): SessionEntry {
 
 function baseParams() {
   return {
+    agentId: "main",
     config: {},
     sessionKey: "agent:main:subagent:9f8e7d6c-1111-4222-8333-444455556666",
     sessionId: "session-1",
@@ -60,10 +64,8 @@ describe("resolveCompactionBootstrapContext (nova-openclaw#268 compaction parity
       sessionEntry: makeSessionEntry(),
     });
 
-    const call = vi.mocked(resolveBootstrapContextForRunMock).mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
+    const call = vi.mocked(resolveBootstrapContextForRunMock).mock
+      .calls[0]?.[0] as unknown as Record<string, unknown>;
     expect(call.sessionLabel).toBeUndefined();
     expect(call.sessionLabel).not.toBe("");
   });
@@ -86,10 +88,8 @@ describe("resolveCompactionBootstrapContext (nova-openclaw#268 compaction parity
       provider: "anthropic",
     });
 
-    const call = vi.mocked(resolveBootstrapContextForRunMock).mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
+    const call = vi.mocked(resolveBootstrapContextForRunMock).mock
+      .calls[0]?.[0] as unknown as Record<string, unknown>;
     expect(call.model).toBeUndefined();
     expect(call.modelProvider).toBeUndefined();
     expect(call.model).not.toBe("");
@@ -102,10 +102,8 @@ describe("resolveCompactionBootstrapContext (nova-openclaw#268 compaction parity
       model: "   ",
     });
 
-    const call = vi.mocked(resolveBootstrapContextForRunMock).mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
+    const call = vi.mocked(resolveBootstrapContextForRunMock).mock
+      .calls[0]?.[0] as unknown as Record<string, unknown>;
     expect(call.model).not.toBe("   ");
   });
 

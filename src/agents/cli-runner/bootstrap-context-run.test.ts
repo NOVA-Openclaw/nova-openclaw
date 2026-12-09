@@ -3,13 +3,16 @@ import type { SessionEntry } from "../../config/sessions/types.js";
 import { resolveCliRunnerBootstrapContext } from "./bootstrap-context-run.js";
 
 const { resolveBootstrapContextForRunMock, makeBootstrapWarnMock } = vi.hoisted(() => ({
-  resolveBootstrapContextForRunMock: vi.fn(async () => ({
-    bootstrapFiles: [],
-    contextFiles: [],
-  })),
+  resolveBootstrapContextForRunMock: vi.fn(
+    async (_params: unknown): Promise<{ bootstrapFiles: unknown[]; contextFiles: unknown[] }> => ({
+      bootstrapFiles: [],
+      contextFiles: [],
+    }),
+  ),
   makeBootstrapWarnMock: vi.fn((params: { warn?: (message: string) => void }) => params.warn),
 }));
 
+// mock-isolation: reason — the sibling only forwards params to resolveBootstrapContextForRun/makeBootstrapWarn; a real bootstrap-files.js import touches the filesystem on import (workspace scan), so the mock isolates the tests from real workspace state.
 vi.mock("../bootstrap-files.js", () => ({
   makeBootstrapWarn: makeBootstrapWarnMock,
   resolveBootstrapContextForRun: resolveBootstrapContextForRunMock,
@@ -62,10 +65,8 @@ describe("resolveCliRunnerBootstrapContext (nova-openclaw#268)", () => {
       run: { ...baseParams().run, sessionEntry: makeSessionEntry() },
     });
 
-    const call = vi.mocked(resolveBootstrapContextForRunMock).mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
+    const call = vi.mocked(resolveBootstrapContextForRunMock).mock
+      .calls[0]?.[0] as unknown as Record<string, unknown>;
     expect(call.sessionLabel).toBeUndefined();
     expect(call.sessionLabel).not.toBe("");
   });
@@ -85,10 +86,8 @@ describe("resolveCliRunnerBootstrapContext (nova-openclaw#268)", () => {
       run: { ...baseParams().run, model: undefined, modelProvider: undefined },
     });
 
-    const call = vi.mocked(resolveBootstrapContextForRunMock).mock.calls[0]?.[0] as Record<
-      string,
-      unknown
-    >;
+    const call = vi.mocked(resolveBootstrapContextForRunMock).mock
+      .calls[0]?.[0] as unknown as Record<string, unknown>;
     expect(call.model).toBeUndefined();
     expect(call.modelProvider).toBeUndefined();
     expect(call.model).not.toBe("");
