@@ -92,6 +92,19 @@ and `nextSessionKey`.
 array, but final path deduplication, session/privacy filtering, and context
 budgets still apply.
 
+NOVA fork patch (nova-openclaw#268): this event's context also carries optional
+`sessionLabel` (the bootstrapping session entry's spawn label) and `model`/
+`modelProvider` (the resolved PRIMARY model for the run, including
+`sessions_spawn` overrides). All three are genuinely absent — never an empty
+string — when the session has no label or no model is resolved, including
+non-subagent sessions and unlabeled subagent spawns; with no resolved model,
+`model` and `modelProvider` are both absent together. Populated at every
+gateway-queued run call site (ordinary embedded turns, the CLI runner, and the
+overflow-compaction re-bootstrap). The realtime/voice call path does not yet
+populate these three fields (nova-openclaw#270) — it resolves its own small
+profile-file context separately from this hook, as described in
+[Realtime and streaming](/plugins/voice-call/realtime-and-streaming).
+
 **`session:patch`:** cloned post-operation `sessionEntry`, request-shaped `patch`,
 and `cfg`. The patch contains target/expectation fields and submitted settings,
 not a computed changed-fields diff. Successful Gateway patches can emit even
