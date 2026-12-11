@@ -35,6 +35,12 @@ export async function resolveCommandsSystemPromptBundle(params: HandleCommandsPa
     sessionId: targetSessionEntry?.sessionId,
     chatType: targetSessionEntry?.chatType,
     agentId: sessionAgentId,
+    // nova-openclaw#268: surface the session entry's spawn label to the
+    // agent:bootstrap hook (focus-domain labels, nova-mind#850), plus the
+    // resolved primary model for the run (sizing, nova-mind#767/#795/#854).
+    sessionLabel: targetSessionEntry?.label,
+    model: params.model,
+    modelProvider: params.provider,
     warn: makeBootstrapWarn({
       sessionLabel: params.sessionKey,
       workspaceDir,

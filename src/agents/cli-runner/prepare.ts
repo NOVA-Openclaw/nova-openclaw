@@ -53,10 +53,6 @@ import {
   buildBootstrapPromptWarningNotice,
   buildBootstrapTruncationReportMeta,
 } from "../bootstrap-budget.js";
-import {
-  makeBootstrapWarn as makeBootstrapWarnImpl,
-  resolveBootstrapContextForRun as resolveBootstrapContextForRunImpl,
-} from "../bootstrap-files.js";
 import { isPrimaryBootstrapRun, resolveWorkspaceBootstrapRouting } from "../bootstrap-routing.js";
 import {
   CLI_AUTH_EPOCH_VERSION,
@@ -103,6 +99,7 @@ import {
   createCliCredentialUseCheck,
   createCliProfileResolutionError,
 } from "./auth-profile-preparation-error.js";
+import { resolveCliRunnerBootstrapContext } from "./bootstrap-context-run.js";
 import { canTransportSystemPrompt, resolveCliBootstrapPromptHash } from "./bootstrap-transport.js";
 import {
   applyClaudeManagedMcpTimeout,
@@ -619,22 +616,18 @@ async function prepareCliRunContextWithinReadFence(
   );
   const { bootstrapFiles, contextFiles: resolvedContextFiles } = skipsTurnPrefix
     ? { bootstrapFiles: [], contextFiles: [] }
-    : await resolveBootstrapContextForRunImpl({
+    : await resolveCliRunnerBootstrapContext({
+        run: {
+          ...params,
+          contextMode: params.bootstrapContextMode,
+          runKind: params.bootstrapContextRunKind,
+        },
         workspaceDir: bootstrapWorkspaceDir,
         executionWorkspaceDir: params.sessionEntry?.sessionRoot ?? workspaceDir,
-        config: params.config,
-        sessionKey: params.sessionKey,
-        sessionId: params.sessionId,
-        bootstrapUserProfileId: params.bootstrapUserProfileId,
         chatType: runtimeChatType,
         agentId: sessionAgentId,
-        contextMode: params.bootstrapContextMode,
-        runKind: params.bootstrapContextRunKind,
-        warn: makeBootstrapWarnImpl({
-          sessionLabel,
-          workspaceDir: bootstrapWorkspaceDir,
-          warn: (message) => cliBackendLog.warn(message),
-        }),
+        warnSessionLabel: sessionLabel,
+        warn: (message) => cliBackendLog.warn(message),
       });
   // Ring-zero OpenClaw runs replace the bundle MCP surface entirely: no
   // loopback server, no plugin/user servers. A selectable backend also removes
