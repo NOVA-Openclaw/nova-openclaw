@@ -21,11 +21,7 @@ import {
   buildBootstrapInjectionStats,
   buildBootstrapPromptWarningNotice,
 } from "../bootstrap-budget.js";
-import {
-  makeBootstrapWarn,
-  resolveBootstrapContextForRun,
-  resolveContextInjectionMode,
-} from "../bootstrap-files.js";
+import { resolveContextInjectionMode } from "../bootstrap-files.js";
 import { prepareConversationCapabilityProfile } from "../conversation-capability-profile.js";
 import { resolveOpenClawReferencePaths } from "../docs-path.js";
 import { resolveExecConfigState } from "../exec-defaults.js";
@@ -55,6 +51,7 @@ import {
 } from "../tool-schema-projection.js";
 import { logRuntimeToolSchemaQuarantine } from "../tool-schema-quarantine.js";
 import { prepareWatchedSessionsPromptAsync } from "../watched-sessions-prompt.js";
+import { resolveCompactionBootstrapContext } from "./compaction-bootstrap-context.js";
 import { resolveCompactionContextTokenBudget } from "./compaction-runtime-context.js";
 import type { DirectCompactionPreparation } from "./direct-compaction-preparation.js";
 import { applyFinalEffectiveToolPolicy } from "./effective-tool-policy.js";
@@ -164,17 +161,22 @@ export async function buildPreparedCompactionRuntime(
     const { bootstrapFiles, contextFiles } =
       contextInjectionMode === "never"
         ? { bootstrapFiles: [], contextFiles: [] }
-        : await resolveBootstrapContextForRun({
+        : // nova-openclaw#268 parity: the compaction re-bootstrap surfaces the
+          // spawn label and the resolved primary model to the agent:bootstrap
+          // hook exactly like the ordinary-turn call sites (see
+          // compaction-bootstrap-context.ts).
+          await resolveCompactionBootstrapContext({
             workspaceDir: effectiveWorkspace,
             config: params.config,
             sessionKey: params.sessionKey,
             sessionId: params.sessionId,
             chatType: params.chatType,
             agentId: sessionAgentId,
-            warn: makeBootstrapWarn({
-              sessionLabel,
-              warn: (message) => log.warn(message),
-            }),
+            sessionEntry: params.sessionEntry,
+            model: modelId,
+            provider,
+            warnSessionLabel: sessionLabel,
+            warn: (message) => log.warn(message),
           });
     // Mirror ordinary-turn bootstrap disclosure so compaction summaries do not
     // silently omit later workspace files when the aggregate budget is spent.

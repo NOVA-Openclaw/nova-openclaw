@@ -1,0 +1,13 @@
+# nova-openclaw#268 (SE #1572): agent:bootstrap context parity — sessionLabel,
+# resolved primary model/modelProvider — plus the compaction/embedded-turn call
+# sites that thread them. Four suites mirror the established sibling pattern
+# (each thin resolvable wrapper gets a unit suite proving its parameter
+# threading through a mocked bootstrap-files boundary): cli-runner
+# bootstrap-context-run (call site 1), embedded-runner compaction sibling
+# (overflow re-bootstrap parity), embedded attempt-bootstrap-prepare defect
+# cases (ordinary-turn model parity, appended to a pre-existing suite), and
+# the characterization tests in bootstrap-files.test.ts (AGENT-named db files
+# surviving the subagent allowlist + root-memory filter). Consolidation was
+# rejected: the suites pin different call contracts, and merging them would
+# couple the four call sites' regression evidence.
+246

@@ -27,7 +27,7 @@ import type { EmbeddedRunAttemptBase, EmbeddedRunAttemptParams } from "./types.j
 
 export async function prepareEmbeddedAttemptBootstrap(params: {
   attempt: Omit<EmbeddedRunAttemptBase, "workspaceDir" | "prompt" | "timeoutMs" | "runId"> &
-    Pick<EmbeddedRunAttemptParams, "operation" | "preparedModelRuntime">;
+    Pick<EmbeddedRunAttemptParams, "operation" | "preparedModelRuntime" | "provider" | "modelId">;
   setup: Pick<
     EmbeddedAttemptSetup,
     "effectiveWorkspace" | "resolvedWorkspace" | "sessionAgentId"
@@ -68,6 +68,18 @@ export async function prepareEmbeddedAttemptBootstrap(params: {
       workspaceDir: bootstrapWorkspaceDir,
       executionWorkspaceDir: attempt.sessionRoot ?? params.setup.resolvedWorkspace,
       agentId: params.setup.sessionAgentId,
+      // nova-openclaw#268 (SE #1572 step-7 fix): the ordinary embedded turn
+      // must carry its RESOLVED primary model to the agent:bootstrap hook
+      // (model-aware sizing, nova-mind#767/#795/#854) exactly like the
+      // gateway queue resolves it before dispatch. The attempt's
+      // provider/modelId are required fields of EmbeddedRunAttemptParams,
+      // so both are always present here. Split form: bare model id +
+      // separate provider — the hook rebuilds `${modelProvider}/${model}`.
+      // No session entry is threaded into the embedded run path, so
+      // sessionLabel stays absent and the hook's own session-entry
+      // fallback owns labels on this path.
+      model: attempt.modelId,
+      modelProvider: attempt.provider,
       warn: bootstrapWarn,
       contextMode: attempt.bootstrapContextMode,
       runKind: attempt.bootstrapContextRunKind,

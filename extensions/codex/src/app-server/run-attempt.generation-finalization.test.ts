@@ -88,7 +88,14 @@ async function generationFixture(predecessor?: string) {
 }
 
 async function prepareGenerationAttempt(params: ReturnType<typeof createTestParams>) {
-  await resolveBootstrapFilesForPreparation({ ...params, agentId: "main" });
+  await resolveBootstrapFilesForPreparation({
+    // The codex run params carry model as a Model<Api> runtime spec; the
+    // bootstrap resolution wants a model id string (nova-openclaw#268) —
+    // strip the runtime spec rather than widening the bootstrap contract.
+    ...params,
+    model: undefined,
+    agentId: "main",
+  });
   await readMirroredSessionHistoryMessages({ ...params, agentId: "main" });
   await getSharedCodexAppServerClient({
     startOptions: {
